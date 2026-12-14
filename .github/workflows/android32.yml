@@ -30,16 +30,15 @@ jobs:
           echo "ANDROID_NDK=$ANDROID_NDK_LATEST_HOME" >> "$GITHUB_ENV"
           echo "ANDROID_NDK_HOME=$ANDROID_NDK_LATEST_HOME" >> "$GITHUB_ENV"
 
-      - name: Compilar
+            - name: Compilar
         working-directory: android
         run: |
-          if [ -f gradlew ]; then
-            bash gradlew :app:assembleRelease --stacktrace
-          else
-            gradle :app:assembleRelease --stacktrace
-          fi
+          set -o pipefail
+          if [ -f gradlew ]; then G="bash gradlew"; else G=gradle; fi
+          $G :app:assembleRelease 2>&1 | tee "$GITHUB_WORKSPACE/build.log"
 
-      - uses: actions/upload-artifact@v7
-        with:
+      - name: Mostrar erro
+        if: failure()
+        run: grep -n -m 20 -A 4 -E "error:|^FAILED:|CMake Error" build.log || tail -n 60 build.log
           name: pvz-32bit
           path: android/app/build/outputs/apk/release/*.apk
